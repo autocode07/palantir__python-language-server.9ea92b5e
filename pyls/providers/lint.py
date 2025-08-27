@@ -57,53 +57,54 @@ class PyCodeStyleLinter(BaseProvider):
     pycodestyle is written in a way that's really hard to plug into...
     Maybe we should just parse stdout of a subprocess call to pycodestyle?! Seriously...
     """
-
-    # Potential config files in reverse order of preference
     CONFIG_FILES = ['tox.ini', 'pep8.cfg', 'setup.cfg', 'pycodestyle.cfg']
 
     def get_config(self, document):
         """ Parse the pep8/pycodestyle config options. """
         config = RawConfigParser()
-
-        config_files = self.workspace.find_config_files(document, self.CONFIG_FILES)
-
-        if not self.workspace.is_local() or not config_files:
-            # If we don't have a local workspace, can't do much.
-            # Otherwise we can assume the document is somewhere in the workspace root
-            return []
-
-        # Find out which section header is used, pep8 or pycodestyle
-        files_read = config.read(config_files)
-        log.debug("Using pycodestyle config from %s", files_read)
-
-        if config.has_section('pycodestyle'):
-            return config.items('pycodestyle')
-        if config.has_section('pep8'):
-            log.warning("The 'pep8' section is deprecated, use 'pycodestyle' instead")
-            return config.items('pep8')
-
-        return []
+        project_path = self.workspace.project_path(document.uri)
+        
+        # Try to find and parse config files
+        config_files = []
+        for config_file in self.CONFIG_FILES:
+            config_path = project_path / config_file
+            if config_path.exists():
+                config_files.append(str(config_path))
+        
+        if config_files:
+            config.read(config_files)
+        
+        # Extract pycodestyle-specific options
+        options = {}
+        sections_to_check = ['pycodestyle', 'pep8', 'flake8']
+        
+        for section in sections_to_check:
+            if config.has_section(section):
+                for option in config.options(section):
+                    options[option.replace('-', '_')] = config.get(section, option)
+        
+        return options
 
     def run(self, doc_uri):
+        """Run pycodestyle linting on the document and return diagnostics."""
         document = self.workspace.get_document(doc_uri)
-
-        # Read config from all over the place
-        conf = {k.replace("-", "_"): v for k, v in self.get_config(document)}
-        log.debug("Got pycodestyle config: %s", conf)
-
-        # Grab the pycodestyle parser and set the defaults based on the config we found
-        parser = pycodestyle.get_parser()
-        parser.set_defaults(**conf)
-        opts, _args = parser.parse_args([])
-        styleguide = pycodestyle.StyleGuide(vars(opts))
-
-        c = pycodestyle.Checker(
-            filename=doc_uri, lines=document.lines, options=styleguide.options,
-            report=PyCodeStyleDiagnosticReport(styleguide.options)
+        
+        # Get configuration options
+        config_options = self.get_config(document)
+        
+        # Create pycodestyle checker with our custom report
+        report = PyCodeStyleDiagnosticReport()
+        checker = pycodestyle.Checker(
+            filename=doc_uri,
+            lines=document.lines,
+            options=pycodestyle.StyleGuide(**config_options).options,
+            report=report
         )
-        c.check_all()
-        diagnostics = c.report.diagnostics
-        return diagnostics
+        
+        # Run the check
+        checker.check_all()
+        
+        return report.diagnostics
 
 
 class PyflakesDiagnosticReport(object):
