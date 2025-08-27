@@ -9,29 +9,39 @@ class JediSignatureProvider(JediProvider):
     """ Displays the signature help when filling out method params. """
 
     def run(self, doc_uri, position):
-        signatures = self.jedi_script(doc_uri, position).call_signatures()
-
-        if len(signatures) == 0:
-            return {'signatures': []}
-
-        s = signatures[0]
-        sig = {
-            'label': s.docstring().splitlines()[0],
-            'documentation': s.docstring(raw=True)
-        }
-
-        # If there are params, add those
-        if len(s.params) > 0:
-            sig['params'] = [{
-                'label': p.name,
-                # TODO: we could do smarter things here like parsing the function docstring
-                'documentation': ""
-            } for p in s.params]
-
-        sig_info = {'signatures': [sig], 'activeSignature': 0}
-
-        if s.index is not None and s.params:
-            # Then we know which parameter we're looking at
-            sig['activeParameter'] = s.index
-
-        return sig_info
+        """Get signature help for the given document position."""
+        script = self.get_script(doc_uri, position)
+        if not script:
+            return None
+            
+        try:
+            signatures = script.get_signatures()
+            if not signatures:
+                return None
+                
+            signature_info = []
+            for signature in signatures:
+                sig_data = {
+                    'label': signature.to_string(),
+                    'documentation': signature.docstring() if signature.docstring() else None,
+                    'parameters': []
+                }
+                
+                for param in signature.params:
+                    param_info = {
+                        'label': param.to_string(),
+                        'documentation': param.docstring() if param.docstring() else None
+                    }
+                    sig_data['parameters'].append(param_info)
+                    
+                signature_info.append(sig_data)
+                
+            return {
+                'signatures': signature_info,
+                'activeSignature': 0,
+                'activeParameter': max(0, signature.index if signatures and hasattr(signatures[0], 'index') else 0)
+            }
+            
+        except Exception as e:
+            log.exception("Error getting signatures: %s", e)
+            return None
