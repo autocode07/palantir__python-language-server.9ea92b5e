@@ -9,14 +9,39 @@ class JediDefinitionsProvider(JediProvider):
     """ Returns the position of the definitions of something under the cursor """
 
     def run(self, doc_uri, position):
-        definitions = self.jedi_script(doc_uri, position).goto_definitions()
-
-        definitions = [d for d in definitions if d.is_definition()]
-
-        return [{
-            'uri': self.workspace.get_uri_like(doc_uri, d.module_path),
-            'range': {
-                'start': {'line': d.line - 1, 'character': d.column},
-                'end': {'line': d.line - 1, 'character': d.column + len(d.name)}
-            }
-        } for d in definitions]
+        """Find definitions of the symbol under the cursor"""
+        script = self.get_script(doc_uri, position)
+        if not script:
+            return []
+        
+        try:
+            definitions = script.goto_definitions()
+            results = []
+            
+            for definition in definitions:
+                if definition.module_path:
+                    # Convert file path to URI
+                    def_uri = 'file://' + str(definition.module_path)
+                    
+                    # Create range object (0-indexed for LSP)
+                    def_range = {
+                        'start': {
+                            'line': definition.line - 1 if definition.line else 0,
+                            'character': definition.column if definition.column else 0
+                        },
+                        'end': {
+                            'line': definition.line - 1 if definition.line else 0,
+                            'character': definition.column if definition.column else 0
+                        }
+                    }
+                    
+                    results.append({
+                        'uri': def_uri,
+                        'range': def_range
+                    })
+            
+            return results
+            
+        except Exception as e:
+            log.exception("Error finding definitions: %s", e)
+            return []
