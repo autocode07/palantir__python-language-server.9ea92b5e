@@ -55,10 +55,10 @@ class Workspace(object):
 class Document(object):
 
     def __init__(self, uri, source):
+        """TODO: Implement this function"""
         self.uri = uri
-        self.path = urlparse(self.uri).path
-        self.filename = os.path.basename(self.path)
         self.source = source
+        self.path = urlparse(uri).path
 
     @property
     def lines(self):
