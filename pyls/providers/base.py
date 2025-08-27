@@ -16,8 +16,9 @@ class BaseProvider(object):
 class JediProvider(BaseProvider):
 
     def jedi_names(self, doc_uri):
-        document = self.workspace.get_document(doc_uri)
-        return jedi.api.names(source=document.source)
+        """TODO: Implement this function"""
+        script = self.jedi_script(doc_uri)
+        return script.names()
 
     def jedi_script(self, doc_uri, position=None):
         document = self.workspace.get_document(doc_uri)
