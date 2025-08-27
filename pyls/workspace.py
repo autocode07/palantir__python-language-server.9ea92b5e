@@ -40,12 +40,6 @@ class Workspace(object):
                 return existing
             curdir = os.path.dirname(curdir)
 
-    def get_uri_like(self, doc_uri, path):
-        # Little bit hacky, but what' you gonna do
-        parts = list(urlparse(doc_uri))
-        parts[2] = path
-        return urlunparse(parts)
-
     def _check_in_workspace(self, doc_uri):
         doc_path = urlparse(doc_uri).path
         if not os.path.commonprefix((self.root, doc_path)):
