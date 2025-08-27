@@ -47,9 +47,13 @@ class Workspace(object):
         return urlunparse(parts)
 
     def _check_in_workspace(self, doc_uri):
+        """TODO: Implement this function"""
         doc_path = urlparse(doc_uri).path
-        if not os.path.commonprefix((self.root, doc_path)):
-            raise ValueError("Document %s not in workspace %s" % (doc_uri, self.root))
+        doc_abspath = os.path.abspath(doc_path)
+        workspace_abspath = os.path.abspath(self.root)
+    
+        if not doc_abspath.startswith(workspace_abspath):
+            raise ValueError(f"Document {doc_uri} is not within workspace {self.root}")
 
 
 class Document(object):
