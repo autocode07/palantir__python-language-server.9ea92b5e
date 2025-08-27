@@ -10,14 +10,29 @@ class JediDocumentSymbolsProvider(JediProvider):
     """ Finds all symbols in a given text document """
 
     def run(self, doc_uri):
-        definitions = self.jedi_names(doc_uri)
-        log.info(definitions)
-
-        return [{
-            'name': d.name,
-            'kind': _kind(d),
-            'location': {'uri': doc_uri, 'range': _range(d)}
-        } for d in definitions]
+        """TODO: Implement this function"""
+        document = self.workspace.get_document(doc_uri)
+        jedi_script = self.jedi_script(document)
+    
+        symbols = []
+        definitions = jedi_script.names(all_scopes=True, definitions=True, references=False)
+    
+        for d in definitions:
+            # Skip builtin and import symbols that are not defined in this file
+            if d.module_path != document.path:
+                continue
+            
+            symbol = {
+                'name': d.name,
+                'kind': _kind(d),
+                'location': {
+                    'uri': doc_uri,
+                    'range': _range(d)
+                }
+            }
+            symbols.append(symbol)
+    
+        return symbols
 
 
 def _range(d):
