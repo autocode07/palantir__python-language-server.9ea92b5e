@@ -128,14 +128,29 @@ class PyflakesDiagnosticReport(object):
 
     def flake(self, message):
         """ Get message like <filename>:<lineno>: <msg> """
+        # Parse message format: <filename>:<lineno>: <msg>
+        parts = message.split(':', 2)
+        if len(parts) < 3:
+            return
+    
+        try:
+            lineno = int(parts[1])
+            msg = parts[2].strip()
+        except (ValueError, IndexError):
+            return
+    
+        # Create range for the diagnostic
+        # Default to highlighting the entire line since pyflakes doesn't provide column info
+        line_length = len(self.lines[lineno - 1]) if lineno <= len(self.lines) else 0
         range = {
-            'start': {'line': message.lineno - 1, 'character': message.col},
-            'end': {'line': message.lineno - 1, 'character': len(self.lines[message.lineno - 1])},
+            'start': {'line': lineno - 1, 'character': 0},
+            'end': {'line': lineno - 1, 'character': line_length},
         }
+    
         self.diagnostics.append({
             'source': 'pyflakes',
             'range': range,
-            'message': message.message % message.message_args
+            'message': msg
         })
 
 
