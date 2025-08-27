@@ -16,29 +16,50 @@ class BaseProvider(object):
 class JediProvider(BaseProvider):
 
     def jedi_names(self, doc_uri):
-        document = self.workspace.get_document(doc_uri)
-        return jedi.api.names(source=document.source)
+        """TODO: Implement this function"""
+        # Convert URI to file path
+        if doc_uri.startswith('file://'):
+            file_path = doc_uri[7:]  # Remove 'file://' prefix
+        else:
+            file_path = doc_uri
+            
+        # Read the file content
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                source = f.read()
+        except (IOError, OSError):
+            return []
+            
+        # Create Jedi script and get names
+        try:
+            script = jedi.Script(source=source, path=file_path)
+            return script.get_names()
+        except Exception:
+            return []
 
     def jedi_script(self, doc_uri, position=None):
-        document = self.workspace.get_document(doc_uri)
-
-        path = None
-        sys_path = list(sys.path)  # TODO Load from config
-
-        # If we're local, we can add ourselves to Python path and do clevererer things
-        if self.workspace.is_local():
-            sys_path.insert(0, self.workspace.root)
-            if os.path.exists(document.path):
-                path = document.path
-
-        kwargs = {
-            'source': document.source,
-            'path': path,
-            'sys_path': sys_path
-        }
-
-        if position:
-            kwargs['line'] = position['line'] + 1
-            kwargs['column'] = position['character']
-
-        return jedi.Script(**kwargs)
+        """TODO: Implement this function"""
+        # Convert URI to file path
+        if doc_uri.startswith('file://'):
+            file_path = doc_uri[7:]  # Remove 'file://' prefix
+        else:
+            file_path = doc_uri
+            
+        # Read the file content
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                source = f.read()
+        except (IOError, OSError):
+            return None
+            
+        # Create Jedi script
+        try:
+            if position is not None:
+                # Position is typically (line, column) where line is 1-based
+                line, column = position
+                script = jedi.Script(source=source, path=file_path, line=line, column=column)
+            else:
+                script = jedi.Script(source=source, path=file_path)
+            return script
+        except Exception:
+            return None
