@@ -124,23 +124,24 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
                 raise ValueError("Invalid Content-Length header: {}".format(value))
 
     def _read_message(self):
-        line = self.rfile.readline()
-
-        if not line:
-            raise EOFError()
-
-        content_length = self._content_length(line)
-
-        # Blindly consume all header lines
-        while line and line.strip():
-            line = self.rfile.readline()
-
-        if not line:
-            raise EOFError()
-
-        # Grab the body and handle it
-        body = self.rfile.read(content_length)
-
+        """TODO: Implement this function"""
+        # Read headers until we find an empty line
+        content_length = None
+        while True:
+            line = self.rfile.readline().decode('utf-8')
+            if line == '\r\n' or line == '\n':
+                # Empty line indicates end of headers
+                break
+            if line.startswith('Content-Length:'):
+                content_length = self._content_length(line.strip())
+    
+        if content_length is None:
+            raise ValueError("Missing Content-Length header")
+    
+        # Read the message body
+        body = self.rfile.read(content_length).decode('utf-8')
+    
+        # Parse and return the JSON message
         return json.loads(body)
 
     def _write_message(self, msg):
