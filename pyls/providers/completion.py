@@ -10,18 +10,22 @@ class JediCompletionProvider(JediProvider):
     """ Provide auto-complete suggestions """
 
     def run(self, doc_uri, position):
-        definitions = self.jedi_script(doc_uri, position).completions()
-
-        return {
-            'isIncomplete': False,
-            'items': [{
-                'label': d.name,
-                'kind': _kind(d),
-                'detail': d.description or "",
-                'documentation': d.docstring(),
-                'sortText': sort_text(d)
-            } for d in definitions]
-        }
+        """TODO: Implement this function"""
+        script = self.jedi_script(doc_uri, position)
+        completions = script.completions()
+    
+        completion_items = []
+        for completion in completions:
+            completion_item = {
+                'label': completion.name,
+                'kind': _kind(completion),
+                'detail': completion.description,
+                'sortText': sort_text(completion),
+                'insertText': completion.complete
+            }
+            completion_items.append(completion_item)
+    
+        return completion_items
 
 
 def sort_text(definition):
