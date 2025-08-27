@@ -62,7 +62,8 @@ class Document(object):
 
     @property
     def lines(self):
-        return self.source.splitlines(True)
+        """TODO: Implement this function"""
+        return self.source.split('\n')
 
     def word_at_position(self, position):
         """ Get the word under the cursor returning the start and end positions """
