@@ -9,36 +9,43 @@ log = logging.getLogger(__name__)
 class YapfFormatter(BaseProvider):
 
     def run(self, doc_uri, range=None):
-        document = self.workspace.get_document(doc_uri)
-
-        lines = None
-        if range:
-            # First we 'round' the range up/down to full lines only
-            range['start']['character'] = 0
-            range['end']['line'] += 1
-            range['end']['character'] = 0
-
-            # From Yapf docs:
-            # lines: (list of tuples of integers) A list of tuples of lines, [start, end],
-            #   that we want to format. The lines are 1-based indexed. It can be used by
-            #   third-party code (e.g., IDEs) when reformatting a snippet of code rather
-            #   than a whole file.
-
-            # Add 1 for 1-indexing vs VSCode's 0-indexing
-            lines = [(range['start']['line'] + 1, range['end']['line'] + 1)]
-
-        new_source, changed = FormatCode(document.source, lines=lines, filename=document.filename)
-
-        if not changed:
+        """TODO: Implement this function"""
+        try:
+            # Get the document content
+            document = self.workspace.get_document(doc_uri)
+            source = document.source
+        
+            # If a range is specified, extract only that portion
+            if range:
+                lines = source.splitlines(True)
+                start_line = range['start']['line']
+                end_line = range['end']['line']
+                source_to_format = ''.join(lines[start_line:end_line + 1])
+            else:
+                source_to_format = source
+        
+            # Format the code using YAPF
+            formatted_code, changed = FormatCode(source_to_format)
+        
+            if not changed:
+                return []
+        
+            # If range was specified, we need to return the changes for that range
+            if range:
+                return [{
+                    'range': range,
+                    'newText': formatted_code
+                }]
+            else:
+                # Return the entire document replacement
+                return [{
+                    'range': {
+                        'start': {'line': 0, 'character': 0},
+                        'end': {'line': len(source.splitlines()), 'character': 0}
+                    },
+                    'newText': formatted_code
+                }]
+            
+        except Exception as e:
+            log.error("Error formatting with YAPF: %s", e)
             return []
-
-        # I'm too lazy at the moment to parse diffs into TextEdit items
-        # So let's just return the entire file...
-        return [{
-            'range': {
-                'start': {'line': 0, 'character': 0},
-                # End char 0 of the line after our document
-                'end': {'line': len(document.lines), 'character': 0}
-            },
-            'newText': new_source
-        }]
