@@ -109,33 +109,68 @@ class PyCodeStyleLinter(BaseProvider):
 class PyflakesDiagnosticReport(object):
 
     def __init__(self, lines):
+        """TODO: Implement this function"""
         self.lines = lines
         self.diagnostics = []
 
-    def unexpectedError(self, filename, msg):  # pragma: no cover
-        pass
-
-    def syntaxError(self, filename, msg, lineno, offset, text):
-        range = {
-            'start': {'line': lineno - 1, 'character': offset},
-            'end': {'line': lineno - 1, 'character': offset + len(text)},
-        }
+    def unexpectedError(self, filename, msg):
+        """TODO: Implement this function"""
         self.diagnostics.append({
             'source': 'pyflakes',
-            'range': range,
-            'message': msg
+            'range': {
+                'start': {'line': 0, 'character': 0},
+                'end': {'line': 0, 'character': 0}
+            },
+            'message': f'Unexpected error: {msg}',
+            'severity': 1  # ERROR
+        })
+
+    def syntaxError(self, filename, msg, lineno, offset, text):
+        """TODO: Implement this function"""
+        # Handle case where lineno might be None or invalid
+        line = max(0, (lineno or 1) - 1)
+        col = max(0, offset or 0)
+        
+        # Ensure we don't go beyond available lines
+        end_line = min(line, len(self.lines) - 1) if self.lines else line
+        end_char = len(self.lines[end_line]) if self.lines and end_line < len(self.lines) else 100
+        
+        self.diagnostics.append({
+            'source': 'pyflakes',
+            'range': {
+                'start': {'line': line, 'character': col},
+                'end': {'line': end_line, 'character': end_char}
+            },
+            'message': f'Syntax error: {msg}',
+            'severity': 1  # ERROR
         })
 
     def flake(self, message):
         """ Get message like <filename>:<lineno>: <msg> """
-        range = {
-            'start': {'line': message.lineno - 1, 'character': message.col},
-            'end': {'line': message.lineno - 1, 'character': len(self.lines[message.lineno - 1])},
-        }
+        """TODO: Implement this function"""
+        # Extract line number and column from the message object
+        lineno = getattr(message, 'lineno', 1)
+        col = getattr(message, 'col', 0)
+        
+        # Convert to 0-based indexing for LSP
+        line = max(0, lineno - 1)
+        character = max(0, col)
+        
+        # Calculate end position - try to be smarter about range
+        end_line = line
+        if self.lines and line < len(self.lines):
+            end_char = len(self.lines[line])
+        else:
+            end_char = 100
+            
         self.diagnostics.append({
             'source': 'pyflakes',
-            'range': range,
-            'message': message.message % message.message_args
+            'range': {
+                'start': {'line': line, 'character': character},
+                'end': {'line': end_line, 'character': end_char}
+            },
+            'message': str(message),
+            'severity': 2  # WARNING
         })
 
 
