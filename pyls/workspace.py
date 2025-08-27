@@ -66,15 +66,32 @@ class Document(object):
 
     def word_at_position(self, position):
         """ Get the word under the cursor returning the start and end positions """
-        line = self.lines[position['line']]
-        i = position['character']
-        # Split word in two
-        start = line[:i]
-        end = line[i:]
-
-        # Take end of start and start of end to find word
-        # These are guaranteed to match, even if they match the empty string
-        m_start = RE_START_WORD.findall(start)
-        m_end = RE_END_WORD.findall(end)
-
-        return m_start[0] + m_end[-1]
+        line_num = position['line']
+        char_pos = position['character']
+    
+        # Handle edge cases
+        if line_num >= len(self.lines) or line_num < 0:
+            return {'start': position, 'end': position}
+    
+        line = self.lines[line_num]
+    
+        # Handle character position beyond line length
+        if char_pos > len(line):
+            char_pos = len(line)
+        elif char_pos < 0:
+            char_pos = 0
+    
+        # Find start of word by looking backwards from current position
+        line_before_cursor = line[:char_pos]
+        start_match = RE_START_WORD.search(line_before_cursor)
+        start_char = start_match.start() if start_match else char_pos
+    
+        # Find end of word by looking forwards from current position
+        line_after_cursor = line[char_pos:]
+        end_match = RE_END_WORD.match(line_after_cursor)
+        end_char = char_pos + end_match.end() if end_match else char_pos
+    
+        return {
+            'start': {'line': line_num, 'character': start_char},
+            'end': {'line': line_num, 'character': end_char}
+        }
