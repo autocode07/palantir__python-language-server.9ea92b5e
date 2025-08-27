@@ -44,9 +44,11 @@ class LanguageServer(JSONRPCServer):
         return {}
 
     def publish_diagnostics(self, uri, diagnostics):
-        log.debug("Publishing diagnostics: %s", diagnostics)
-        params = {'uri': uri, 'diagnostics': diagnostics}
-        self.call(self.M_PUBLISH_DIAGNOSTICS, params)
+        """TODO: Implement this function"""
+        self.send_notification(self.M_PUBLISH_DIAGNOSTICS, {
+            'uri': uri,
+            'diagnostics': diagnostics
+        })
 
     def m_initialize(self, **kwargs):
         log.debug("Language server intialized with %s", kwargs)
