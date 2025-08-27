@@ -9,14 +9,20 @@ class JediDefinitionsProvider(JediProvider):
     """ Returns the position of the definitions of something under the cursor """
 
     def run(self, doc_uri, position):
-        definitions = self.jedi_script(doc_uri, position).goto_definitions()
-
-        definitions = [d for d in definitions if d.is_definition()]
-
-        return [{
-            'uri': self.workspace.get_uri_like(doc_uri, d.module_path),
-            'range': {
-                'start': {'line': d.line - 1, 'character': d.column},
-                'end': {'line': d.line - 1, 'character': d.column + len(d.name)}
+        """TODO: Implement this function"""
+        document = self.workspace.get_document(doc_uri)
+        script = self.jedi_script(document, position)
+    
+        definitions = script.goto_definitions()
+    
+        return [
+            {
+                'uri': self.uri_for_path(definition.module_path) if definition.module_path else doc_uri,
+                'range': {
+                    'start': {'line': definition.line - 1, 'character': definition.column},
+                    'end': {'line': definition.line - 1, 'character': definition.column}
+                }
             }
-        } for d in definitions]
+            for definition in definitions
+            if definition.line is not None
+        ]
