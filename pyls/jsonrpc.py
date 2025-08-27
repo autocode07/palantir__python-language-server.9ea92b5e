@@ -114,15 +114,6 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
         log.debug("Responding to msg %s with %s", self._msg_id, response)
         self._write_message(response)
 
-    def _content_length(self, line):
-        if line.startswith("Content-Length: "):
-            _, value = line.split("Content-Length: ")
-            value = value.strip()
-            try:
-                return int(value)
-            except ValueError:
-                raise ValueError("Invalid Content-Length header: {}".format(value))
-
     def _read_message(self):
         line = self.rfile.readline()
 
