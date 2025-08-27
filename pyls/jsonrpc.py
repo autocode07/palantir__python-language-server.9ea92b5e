@@ -60,21 +60,36 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
                 break
 
     def handle_json(self, msg):
-        # Convert JSONRPC methods to ones on this class
-        # e.g. textDocument/didOpen => m_text_document__did_open
-        method = "m_" + _method_to_string(msg['method'])
-
-        # If the message is not implemented, then say so
-        if not hasattr(self, method):
-            log.warning("Missing method %s", method)
-            raise JSONRPCError(JSONRPCError.METHOD_NOT_FOUND, msg['method'] + " not implemented")
-
-        log.debug("Got message: %s", msg)
-
-        # Else pass the message with params as kwargs
-        # Params may be a dictionary or undefined, so force them to be a dictionary
-        params = msg.get('params', {}) or {}
-        return getattr(self, method)(**params)
+        """TODO: Implement this function"""
+        method_name = msg.get('method')
+        if not method_name:
+            raise JSONRPCError(JSONRPCError.INVALID_REQUEST, "Missing method")
+    
+        # Convert JSON-RPC method name to Python method name
+        python_method_name = _method_to_string(method_name)
+    
+        # Look for the method on this instance
+        if not hasattr(self, python_method_name):
+            raise JSONRPCError(JSONRPCError.METHOD_NOT_FOUND, f"Method {method_name} not found")
+    
+        method = getattr(self, python_method_name)
+        if not callable(method):
+            raise JSONRPCError(JSONRPCError.METHOD_NOT_FOUND, f"Method {method_name} not callable")
+    
+        # Get parameters
+        params = msg.get('params')
+    
+        try:
+            if params is None:
+                return method()
+            elif isinstance(params, list):
+                return method(*params)
+            elif isinstance(params, dict):
+                return method(**params)
+            else:
+                raise JSONRPCError(JSONRPCError.INVALID_PARAMS, "Invalid params type")
+        except TypeError as e:
+            raise JSONRPCError(JSONRPCError.INVALID_PARAMS, f"Invalid parameters: {str(e)}")
 
     def call(self, method, params=None):
         """ Call a remote method, for now we ignore the response... """
