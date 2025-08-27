@@ -131,10 +131,6 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
 
         content_length = self._content_length(line)
 
-        # Blindly consume all header lines
-        while line and line.strip():
-            line = self.rfile.readline()
-
         if not line:
             raise EOFError()
 
