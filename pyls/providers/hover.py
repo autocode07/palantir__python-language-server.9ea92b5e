@@ -10,7 +10,6 @@ class JediDocStringHoverProvider(JediProvider):
 
     def run(self, doc_uri, position):
         definitions = self.jedi_script(doc_uri, position).goto_definitions()
-        document = self.workspace.get_document(doc_uri)
         word = document.word_at_position(position)
 
         # Find an exact match for a completion
