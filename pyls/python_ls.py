@@ -89,11 +89,13 @@ class PythonLanguageServer(LanguageServer):
         self.workspace.put_document(textDocument['uri'], textDocument['text'])
         self.lint(textDocument['uri'])
 
-    def m_text_document__did_change(self, contentChanges=None, textDocument=None, **kwargs):
-        # Since we're using a FULL document sync, there is only one change containing the whole file
-        # TODO: debounce, or should this be someone else's responsibility? Probably
-        self.workspace.put_document(textDocument['uri'], contentChanges[0]['text'])
-        self.lint(textDocument['uri'])
+    def m_text_document__did_change(self, contentChanges=None, textDocument=
+        None, **kwargs):
+        """TODO: Implement this function"""
+        if contentChanges and textDocument:
+            # Since we're using FULL sync, contentChanges[0]['text'] contains the full document
+            self.workspace.put_document(textDocument['uri'], contentChanges[0]['text'])
+            self.lint(textDocument['uri'])
 
     def m_text_document__did_save(self, textDocument=None, **kwargs):
         self.lint(textDocument['uri'])

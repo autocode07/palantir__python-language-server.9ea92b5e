@@ -28,16 +28,8 @@ def sort_text(definition):
     """ Ensure builtins appear at the bottom.
     Description is of format <type>: <module>.<item>
     """
-    if definition.in_builtin_module():
-        # It's a builtin, put it last
-        return 'z' + definition.name
-
-    if definition.name.startswith("_"):
-        # It's a 'hidden' func, put it next last
-        return 'y' + definition.name
-
-    # Else put it at the front
-    return 'a' + definition.name
+    """TODO: Implement this function"""
+    pass
 
 
 def _kind(d):
