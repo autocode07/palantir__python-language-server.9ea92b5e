@@ -64,11 +64,6 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
         # e.g. textDocument/didOpen => m_text_document__did_open
         method = "m_" + _method_to_string(msg['method'])
 
-        # If the message is not implemented, then say so
-        if not hasattr(self, method):
-            log.warning("Missing method %s", method)
-            raise JSONRPCError(JSONRPCError.METHOD_NOT_FOUND, msg['method'] + " not implemented")
-
         log.debug("Got message: %s", msg)
 
         # Else pass the message with params as kwargs
