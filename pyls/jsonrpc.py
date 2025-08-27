@@ -144,14 +144,12 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
         return json.loads(body)
 
     def _write_message(self, msg):
-        body = json.dumps(msg, separators=(",", ":"))
-        content_length = len(body)
-        response = (
-            "Content-Length: {}\r\n"
-            "Content-Type: application/vscode-jsonrpc; charset=utf8\r\n\r\n"
-            "{}".format(content_length, body)
-        )
-        self.wfile.write(response)
+        """TODO: Implement this function"""
+        body = json.dumps(msg, separators=(',', ':'))
+        content_length = len(body.encode('utf-8'))
+    
+        response = f"Content-Length: {content_length}\r\n\r\n{body}"
+        self.wfile.write(response.encode('utf-8'))
         self.wfile.flush()
 
 
