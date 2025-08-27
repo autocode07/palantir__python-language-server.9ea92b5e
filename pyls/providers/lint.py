@@ -71,9 +71,6 @@ class PyCodeStyleLinter(BaseProvider):
             # If we don't have a local workspace, can't do much.
             # Otherwise we can assume the document is somewhere in the workspace root
             return []
-
-        # Find out which section header is used, pep8 or pycodestyle
-        files_read = config.read(config_files)
         log.debug("Using pycodestyle config from %s", files_read)
 
         if config.has_section('pycodestyle'):
