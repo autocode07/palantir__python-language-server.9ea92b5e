@@ -38,120 +38,194 @@ class JSONRPCError(Exception):
 
 class JSONRPCServer(socketserver.StreamRequestHandler, object):
     """ Read/Write JSON RPC messages """
-
     _msg_id = None
 
     def __init__(self, rfile, wfile):
+        """TODO: Implement this function"""
         self.rfile = rfile
         self.wfile = wfile
 
     def shutdown(self):
-        # TODO: we should handle this much better
-        self.rfile.close()
-        self.wfile.close()
+        """TODO: Implement this function"""
+        # Close the file handles if they exist and are not already closed
+        try:
+            if hasattr(self, 'rfile') and self.rfile:
+                self.rfile.close()
+        except:
+            pass
+        try:
+            if hasattr(self, 'wfile') and self.wfile:
+                self.wfile.close()
+        except:
+            pass
 
     def handle(self):
-        # VSCode wants us to keep the connection open, so let's handle messages in a loop
+        """TODO: Implement this function"""
+        # Main loop to handle incoming RPC calls
         while True:
-            # TODO: need to time out here eventually??
             try:
                 self._handle_rpc_call()
-            except Exception:
+            except (BrokenPipeError, ConnectionResetError, EOFError):
+                # Connection closed
+                break
+            except Exception as e:
+                log.exception("Error handling RPC call: %s", e)
                 break
 
     def handle_json(self, msg):
-        # Convert JSONRPC methods to ones on this class
-        # e.g. textDocument/didOpen => m_text_document__did_open
-        method = "m_" + _method_to_string(msg['method'])
-
-        # If the message is not implemented, then say so
-        if not hasattr(self, method):
-            log.warning("Missing method %s", method)
-            raise JSONRPCError(JSONRPCError.METHOD_NOT_FOUND, msg['method'] + " not implemented")
-
-        log.debug("Got message: %s", msg)
-
-        # Else pass the message with params as kwargs
-        # Params may be a dictionary or undefined, so force them to be a dictionary
-        params = msg.get('params', {}) or {}
-        return getattr(self, method)(**params)
+        """TODO: Implement this function"""
+        try:
+            # Parse the JSON message
+            data = json.loads(msg)
+            
+            # Store message ID for responses
+            self._msg_id = data.get('id')
+            
+            # Handle different types of JSON-RPC messages
+            if 'method' in data:
+                method_name = data['method']
+                params = data.get('params', [])
+                
+                # Convert method name to Python method name
+                python_method = _method_to_string(method_name)
+                
+                # Check if method exists on this object
+                if hasattr(self, python_method):
+                    method = getattr(self, python_method)
+                    try:
+                        # Call the method with parameters
+                        if isinstance(params, list):
+                            result = method(*params)
+                        elif isinstance(params, dict):
+                            result = method(**params)
+                        else:
+                            result = method(params)
+                        
+                        # Send response if this is a request (has ID)
+                        if 'id' in data:
+                            response = {
+                                'jsonrpc': '2.0',
+                                'id': data['id'],
+                                'result': result
+                            }
+                            self._write_message(json.dumps(response))
+                            
+                    except Exception as e:
+                        # Send error response
+                        if 'id' in data:
+                            error_response = {
+                                'jsonrpc': '2.0',
+                                'id': data['id'],
+                                'error': {
+                                    'code': JSONRPCError.INTERNAL_ERROR,
+                                    'message': str(e)
+                                }
+                            }
+                            self._write_message(json.dumps(error_response))
+                else:
+                    # Method not found
+                    if 'id' in data:
+                        error_response = {
+                            'jsonrpc': '2.0',
+                            'id': data['id'],
+                            'error': {
+                                'code': JSONRPCError.METHOD_NOT_FOUND,
+                                'message': f'Method {method_name} not found'
+                            }
+                        }
+                        self._write_message(json.dumps(error_response))
+                        
+        except json.JSONDecodeError as e:
+            # Parse error
+            error_response = {
+                'jsonrpc': '2.0',
+                'id': None,
+                'error': {
+                    'code': JSONRPCError.PARSE_ERROR,
+                    'message': 'Parse error'
+                }
+            }
+            self._write_message(json.dumps(error_response))
 
     def call(self, method, params=None):
         """ Call a remote method, for now we ignore the response... """
-        call = {
+        """TODO: Implement this function"""
+        # Generate a message ID
+        msg_id = getattr(self, '_msg_counter', 0) + 1
+        self._msg_counter = msg_id
+        
+        # Create JSON-RPC request
+        request = {
             'jsonrpc': '2.0',
-            'method': method,
-            'params': params
+            'id': msg_id,
+            'method': method
         }
-        self._write_message(call)
+        
+        if params is not None:
+            request['params'] = params
+            
+        # Send the request
+        self._write_message(json.dumps(request))
 
     def _handle_rpc_call(self):
-        msg = self._read_message()
-
-        # Save the msg id to reply to
-        if msg.get('id') is not None:
-            self._msg_id = msg['id']
-
-        # Make sure we're running 2.0 protocol
-        assert msg['jsonrpc'] == '2.0'
-
-        # Default response
-        response = {'jsonrpc': '2.0', 'id': self._msg_id}
-
-        try:
-            reply = self.handle_json(msg)
-            if reply is None:
-                return
-            response['result'] = reply
-        except JSONRPCError as e:
-            log.error("Failed to process message with id %s: %s", self._msg_id, msg)
-            response['error'] = e.to_rpc()
-        except Exception as e:
-            log.exception("Caught internal error")
-            err = JSONRPCError(JSONRPCError.INTERNAL_ERROR, str(e))
-            response['error'] = err.to_rpc()
-
-        log.debug("Responding to msg %s with %s", self._msg_id, response)
-        self._write_message(response)
+        """TODO: Implement this function"""
+        # Read a complete message
+        message = self._read_message()
+        if message:
+            self.handle_json(message)
 
     def _content_length(self, line):
-        if line.startswith("Content-Length: "):
-            _, value = line.split("Content-Length: ")
-            value = value.strip()
+        """TODO: Implement this function"""
+        # Parse Content-Length header
+        line = line.strip()
+        if line.startswith(b'Content-Length:'):
             try:
-                return int(value)
+                length_str = line[len(b'Content-Length:'):].strip()
+                return int(length_str)
             except ValueError:
-                raise ValueError("Invalid Content-Length header: {}".format(value))
+                return None
+        return None
 
     def _read_message(self):
-        line = self.rfile.readline()
-
-        if not line:
-            raise EOFError()
-
-        content_length = self._content_length(line)
-
-        # Blindly consume all header lines
-        while line and line.strip():
+        """TODO: Implement this function"""
+        # Read headers until we find Content-Length
+        content_length = None
+        
+        while True:
             line = self.rfile.readline()
-
-        if not line:
-            raise EOFError()
-
-        # Grab the body and handle it
-        body = self.rfile.read(content_length)
-
-        return json.loads(body)
+            if not line:
+                raise EOFError("Connection closed")
+                
+            # Check for Content-Length header
+            length = self._content_length(line)
+            if length is not None:
+                content_length = length
+                
+            # Empty line indicates end of headers
+            if line.strip() == b'':
+                break
+                
+        if content_length is None:
+            return None
+            
+        # Read the message body
+        message_bytes = self.rfile.read(content_length)
+        if len(message_bytes) != content_length:
+            raise EOFError("Incomplete message")
+            
+        return message_bytes.decode('utf-8')
 
     def _write_message(self, msg):
-        body = json.dumps(msg, separators=(",", ":"))
-        content_length = len(body)
-        response = (
-            "Content-Length: {}\r\n"
-            "Content-Type: application/vscode-jsonrpc; charset=utf8\r\n\r\n"
-            "{}".format(content_length, body)
-        )
-        self.wfile.write(response)
+        """TODO: Implement this function"""
+        # Encode message as UTF-8
+        message_bytes = msg.encode('utf-8')
+        
+        # Write Content-Length header
+        header = f'Content-Length: {len(message_bytes)}\r\n\r\n'
+        self.wfile.write(header.encode('utf-8'))
+        
+        # Write message body
+        self.wfile.write(message_bytes)
         self.wfile.flush()
 
 
