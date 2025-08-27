@@ -126,10 +126,15 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
     def _read_message(self):
         line = self.rfile.readline()
 
+        content_length = self._content_length(line)
+
+        # Grab the body and handle it
+        body = self.rfile.read(content_length)
+
+        return json.loads(body)
+
         if not line:
             raise EOFError()
-
-        content_length = self._content_length(line)
 
         # Blindly consume all header lines
         while line and line.strip():
@@ -137,11 +142,6 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
 
         if not line:
             raise EOFError()
-
-        # Grab the body and handle it
-        body = self.rfile.read(content_length)
-
-        return json.loads(body)
 
     def _write_message(self, msg):
         body = json.dumps(msg, separators=(",", ":"))
