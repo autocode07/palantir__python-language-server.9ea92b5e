@@ -33,39 +33,86 @@ class LanguageServer(JSONRPCServer):
     """ Implementation of the Microsoft VSCode Language Server Protocol
     https://github.com/Microsoft/language-server-protocol/blob/master/versions/protocol-1-x.md
     """
-
     process_id = None
     workspace = None
     init_opts = None
-
     M_PUBLISH_DIAGNOSTICS = 'textDocument/publishDiagnostics'
 
     def capabilities(self):
-        return {}
+        """Return the capabilities of this language server"""
+        return {
+            'textDocumentSync': 1,  # Full document sync
+            'completionProvider': {
+                'resolveProvider': False,
+                'triggerCharacters': ['.']
+            },
+            'hoverProvider': True,
+            'definitionProvider': True,
+            'referencesProvider': True,
+            'documentSymbolProvider': True,
+            'workspaceSymbolProvider': True,
+            'codeActionProvider': True,
+            'documentFormattingProvider': True,
+            'documentRangeFormattingProvider': True,
+            'renameProvider': True
+        }
 
     def publish_diagnostics(self, uri, diagnostics):
-        log.debug("Publishing diagnostics: %s", diagnostics)
-        params = {'uri': uri, 'diagnostics': diagnostics}
-        self.call(self.M_PUBLISH_DIAGNOSTICS, params)
+        """Publish diagnostics to the client"""
+        self.send_notification(self.M_PUBLISH_DIAGNOSTICS, {
+            'uri': uri,
+            'diagnostics': diagnostics
+        })
 
     def m_initialize(self, **kwargs):
-        log.debug("Language server intialized with %s", kwargs)
-        self.process_id = kwargs.get('processId')
-        self.workspace = Workspace(kwargs.get('rootPath'))
-        self.init_opts = kwargs.get('initializationOptions')
-
-        # Get our capabilities
-        return {'capabilities': self.capabilities()}
+        """Handle initialize request from client"""
+        params = kwargs.get('params', {})
+        
+        # Store process ID and initialization options
+        self.process_id = params.get('processId')
+        self.init_opts = params.get('initializationOptions')
+        
+        # Initialize workspace
+        root_uri = params.get('rootUri')
+        root_path = params.get('rootPath')
+        workspace_folders = params.get('workspaceFolders', [])
+        
+        if root_uri:
+            self.workspace = Workspace(root_uri)
+        elif root_path:
+            self.workspace = Workspace(root_path)
+        elif workspace_folders:
+            # Use first workspace folder if available
+            self.workspace = Workspace(workspace_folders[0]['uri'])
+        else:
+            self.workspace = Workspace(None)
+        
+        # Return initialization result
+        return {
+            'capabilities': self.capabilities()
+        }
 
     def m___cancel_request(self, **kwargs):
-        # TODO: We could I suppose launch tasks in their own threads and kill
-        # them on cancel, but is it really worth the effort given most methods
-        # are reasonably quick?
-        # This tends to happen when cancelling a hover request
-        pass
+        """Handle request cancellation"""
+        params = kwargs.get('params', {})
+        request_id = params.get('id')
+        log.info("Request cancelled: %s", request_id)
+        # Basic implementation - in a full implementation, 
+        # you'd want to actually cancel the specified request
+        return None
 
     def m_shutdown(self, **kwargs):
-        self.shutdown()
+        """Handle shutdown request"""
+        log.info("Language server shutdown requested")
+        # Perform any necessary cleanup here
+        if self.workspace:
+            # Clean up workspace resources if needed
+            pass
+        return None
 
     def m_exit(self, **kwargs):
-        self.shutdown()
+        """Handle exit notification"""
+        log.info("Language server exiting")
+        # Exit the process
+        import sys
+        sys.exit(0)
