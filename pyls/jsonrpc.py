@@ -124,7 +124,6 @@ class JSONRPCServer(socketserver.StreamRequestHandler, object):
                 raise ValueError("Invalid Content-Length header: {}".format(value))
 
     def _read_message(self):
-        line = self.rfile.readline()
 
         if not line:
             raise EOFError()
