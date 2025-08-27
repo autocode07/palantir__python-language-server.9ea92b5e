@@ -34,12 +34,6 @@ class Workspace(object):
         document looking in parent directories until one is found """
         curdir = os.path.dirname(document.path)
 
-        while curdir != os.path.dirname(self.root) and curdir != '/':
-            existing = list(filter(os.path.exists, [os.path.join(curdir, n) for n in names]))
-            if existing:
-                return existing
-            curdir = os.path.dirname(curdir)
-
     def get_uri_like(self, doc_uri, path):
         # Little bit hacky, but what' you gonna do
         parts = list(urlparse(doc_uri))
