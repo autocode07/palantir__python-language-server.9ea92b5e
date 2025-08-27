@@ -63,26 +63,35 @@ class PyCodeStyleLinter(BaseProvider):
 
     def get_config(self, document):
         """ Parse the pep8/pycodestyle config options. """
-        config = RawConfigParser()
-
-        config_files = self.workspace.find_config_files(document, self.CONFIG_FILES)
-
-        if not self.workspace.is_local() or not config_files:
-            # If we don't have a local workspace, can't do much.
-            # Otherwise we can assume the document is somewhere in the workspace root
-            return []
-
-        # Find out which section header is used, pep8 or pycodestyle
-        files_read = config.read(config_files)
-        log.debug("Using pycodestyle config from %s", files_read)
-
-        if config.has_section('pycodestyle'):
-            return config.items('pycodestyle')
-        if config.has_section('pep8'):
-            log.warning("The 'pep8' section is deprecated, use 'pycodestyle' instead")
-            return config.items('pep8')
-
-        return []
+        import os
+    
+        config = {}
+    
+        # Start from the document's directory
+        search_path = os.path.dirname(document.uri.replace('file://', ''))
+    
+        # Search up the directory tree
+        while True:
+            for config_file in self.CONFIG_FILES:
+                config_path = os.path.join(search_path, config_file)
+                if os.path.exists(config_path):
+                    parser = RawConfigParser()
+                    try:
+                        parser.read(config_path)
+                        # Try different section names that might contain pycodestyle config
+                        for section_name in ['pycodestyle', 'pep8', 'flake8']:
+                            if parser.has_section(section_name):
+                                config.update(dict(parser.items(section_name)))
+                    except Exception as e:
+                        log.debug("Failed to parse config file %s: %s", config_path, e)
+        
+            # Move up one directory
+            parent = os.path.dirname(search_path)
+            if parent == search_path:  # Reached root
+                break
+            search_path = parent
+    
+        return config.items()
 
     def run(self, doc_uri):
         document = self.workspace.get_document(doc_uri)
