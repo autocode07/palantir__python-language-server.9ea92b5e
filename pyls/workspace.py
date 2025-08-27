@@ -55,26 +55,45 @@ class Workspace(object):
 class Document(object):
 
     def __init__(self, uri, source):
+        """TODO: Implement this function"""
         self.uri = uri
-        self.path = urlparse(self.uri).path
-        self.filename = os.path.basename(self.path)
         self.source = source
+        self.path = urlparse(uri).path
 
     @property
     def lines(self):
+        """TODO: Implement this function"""
         return self.source.splitlines(True)
 
     def word_at_position(self, position):
         """ Get the word under the cursor returning the start and end positions """
-        line = self.lines[position['line']]
-        i = position['character']
-        # Split word in two
-        start = line[:i]
-        end = line[i:]
-
-        # Take end of start and start of end to find word
-        # These are guaranteed to match, even if they match the empty string
-        m_start = RE_START_WORD.findall(start)
-        m_end = RE_END_WORD.findall(end)
-
-        return m_start[0] + m_end[-1]
+        """TODO: Implement this function"""
+        line_num = position['line']
+        char_num = position['character']
+        
+        if line_num >= len(self.lines):
+            return {'start': position, 'end': position}
+            
+        line = self.lines[line_num]
+        
+        if char_num >= len(line):
+            return {'start': position, 'end': position}
+        
+        # Find start of word by searching backwards
+        start_char = char_num
+        line_before_cursor = line[:char_num]
+        match = RE_START_WORD.search(line_before_cursor)
+        if match:
+            start_char = match.start()
+        
+        # Find end of word by searching forwards
+        end_char = char_num
+        line_after_cursor = line[char_num:]
+        match = RE_END_WORD.match(line_after_cursor)
+        if match:
+            end_char = char_num + match.end()
+        
+        return {
+            'start': {'line': line_num, 'character': start_char},
+            'end': {'line': line_num, 'character': end_char}
+        }
