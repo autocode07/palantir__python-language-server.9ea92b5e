@@ -19,8 +19,8 @@ class Workspace(object):
         return (self._url_parsed.scheme == '' or self._url_parsed.scheme == 'file') and os.path.exists(self.root)
 
     def get_document(self, doc_uri):
-        self._check_in_workspace(doc_uri)
-        return self._docs[doc_uri]
+        """TODO: Implement this function"""
+        return self._docs.get(doc_uri)
 
     def put_document(self, doc_uri, content):
         self._check_in_workspace(doc_uri)
