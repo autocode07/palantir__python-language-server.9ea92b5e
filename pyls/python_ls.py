@@ -87,7 +87,7 @@ class PythonLanguageServer(LanguageServer):
 
     def m_text_document__did_open(self, textDocument=None, **kwargs):
         self.workspace.put_document(textDocument['uri'], textDocument['text'])
-        self.lint(textDocument['uri'])
+        self.lint(textDocument['uri'], is_saved=False)
 
     def m_text_document__did_change(self, contentChanges=None, textDocument=None, **kwargs):
         # Since we're using a FULL document sync, there is only one change containing the whole file
